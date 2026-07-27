@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Núcleos Esportivos – Itaúna/MG</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f0f0f0; }
+  #header { padding: 14px 20px 10px; background: #fff; border-bottom: 1px solid #ddd; }
+  #header h1 { font-size: 17px; font-weight: 600; color: #1a1a1a; }
+  #header p { font-size: 12px; color: #777; margin-top: 3px; }
+  #map { width: 100%; height: calc(100vh - 130px); }
+  #legend-box { background: #fff; border-top: 1px solid #ddd; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .leg-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #444; }
+  .leg-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; opacity: 0.85; }
+  .leaflet-popup-content { font-size: 13px; line-height: 1.6; min-width: 190px; }
+  .leaflet-popup-content b { font-size: 13px; display: block; margin-bottom: 5px; color: #1a1a1a; }
+  .mod-line { display: flex; align-items: center; gap: 5px; margin: 2px 0; }
+  .mod-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .pop-total { font-size: 11px; color: #999; margin-top: 5px; border-top: 1px solid #eee; padding-top: 4px; }
+  .pop-rural { font-size: 11px; color: #BA7517; font-weight: 600; margin-top: 3px; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>Núcleos Esportivos Municipais — Itaúna/MG</h1>
+  <p>Secretaria Municipal de Esportes e Lazer · Círculos proporcionais ao nº de alunos · Clique para detalhes</p>
+</div>
+
+<div id="map"></div>
+<div id="legend-box"></div>
+
+<script>
+const COLORS = {
+  'Futsal':                '#534AB7',
+  'Futebol':               '#D85A30',
+  'Natação':               '#1D9E75',
+  'Handebol':              '#D4537E',
+  'Hidroginástica':        '#185FA5',
+  'Capoeira':              '#BA7517',
+  'Taekwondo':             '#639922',
+  'Basquete':              '#A32D2D',
+  'Ginástica/Dança/Zumba': '#7F77DD',
+  'Vôlei':                 '#085041',
+  'Futevôlei':             '#0C447C',
+  'Recreação':             '#888780'
+};
+
+const locations = [
+  { name: 'Lourdes Tênis Clube – LTC', lat: -20.0889383, lng: -44.5685077,
+    modalidades: [{ nome: 'Futsal', alunos: 70 },{ nome: 'Natação', alunos: 30 },{ nome: 'Hidroginástica', alunos: 70 },{ nome: 'Capoeira', alunos: 10 }] },
+  { name: 'Ginásio Poliesportivo "Hélio do Carmo Maciel"', lat: -20.0926307, lng: -44.6054844,
+    modalidades: [{ nome: 'Futsal', alunos: 150 },{ nome: 'Basquete', alunos: 15 }] },
+  { name: 'Poliesportivo – JK', lat: -20.0782892, lng: -44.5839381,
+    modalidades: [{ nome: 'Futsal', alunos: 125 },{ nome: 'Handebol', alunos: 40 },{ nome: 'Taekwondo', alunos: 35 },{ nome: 'Basquete', alunos: 70 },{ nome: 'Ginástica/Dança/Zumba', alunos: 80 },{ nome: 'Vôlei', alunos: 0 },{ nome: 'Futevôlei', alunos: 55 }] },
+  { name: 'Jadir Marinho', lat: -20.057149, lng: -44.5625666,
+    modalidades: [{ nome: 'Futsal', alunos: 145 }] },
+  { name: 'Cidade Nova', lat: -20.1036791, lng: -44.5934322,
+    modalidades: [{ nome: 'Futsal', alunos: 220 }] },
+  { name: 'Divinão – Divino Ribeiro Leite', lat: -20.0692726, lng: -44.5830758,
+    modalidades: [{ nome: 'Futebol', alunos: 20 }] },
+  { name: 'Garcias – Praça de Esportes', lat: -20.0964254, lng: -44.6048752,
+    modalidades: [{ nome: 'Futebol', alunos: 78 },{ nome: 'Natação', alunos: 50 },{ nome: 'Hidroginástica', alunos: 160 },{ nome: 'Taekwondo', alunos: 25 }] },
+  { name: 'CAIC – Morada Nova', lat: -20.090118, lng: -44.59019,
+    modalidades: [{ nome: 'Handebol', alunos: 100 }] },
+  { name: 'Padre Waldemar', lat: -20.085981, lng: -44.610375,
+    modalidades: [{ nome: 'Handebol', alunos: 100 },{ nome: 'Capoeira', alunos: 130 }] },
+  { name: 'Fundação São Vicente de Paulo', lat: -20.0727221, lng: -44.5794563,
+    modalidades: [{ nome: 'Capoeira', alunos: 70 },{ nome: 'Ginástica/Dança/Zumba', alunos: 90 }] },
+  { name: 'Associação Acolhendo Sorrisos', lat: -20.0633287, lng: -44.5486161,
+    modalidades: [{ nome: 'Taekwondo', alunos: 80 }] },
+  { name: 'Fundação Granja Escola São José', lat: -20.057887, lng: -44.5542678,
+    modalidades: [{ nome: 'Taekwondo', alunos: 80 }] },
+  { name: 'Centro Comunitário São Geraldo', lat: -20.0877803, lng: -44.5982926,
+    modalidades: [{ nome: 'Taekwondo', alunos: 10 },{ nome: 'Ginástica/Dança/Zumba', alunos: 20 }] },
+  { name: 'CEPLT – Centro Esportivo "Padre Luiz Turkenburg"', lat: -20.0714233, lng: -44.5626179,
+    modalidades: [{ nome: 'Capoeira', alunos: 15 },{ nome: 'Ginástica/Dança/Zumba', alunos: 6 },{ nome: 'Vôlei', alunos: 40 },{ nome: 'Futevôlei', alunos: 40 }] },
+  { name: 'E.M. Dr. Lincoln Nogueira Machado', lat: -20.082861, lng: -44.5717405,
+    modalidades: [{ nome: 'Ginástica/Dança/Zumba', alunos: 50 }] },
+  { name: 'Centro de Convivência do Idoso', lat: -20.071567, lng: -44.5788201,
+    modalidades: [{ nome: 'Ginástica/Dança/Zumba', alunos: 50 }] },
+  { name: 'Parque Ecológico (Três Marias)', lat: -20.1011167, lng: -44.5972871,
+    modalidades: [{ nome: 'Ginástica/Dança/Zumba', alunos: 50 }] },
+  { name: 'E.M. Souza Moreira', lat: -20.074253, lng: -44.6069701,
+    modalidades: [{ nome: 'Recreação', alunos: 70 }] },
+  { name: 'Santanense Tênis Clube – STC', lat: -20.0678144, lng: -44.605559,
+    modalidades: [{ nome: 'Hidroginástica', alunos: 20 }] },
+  { name: 'E.M. Modestino Francisco Rabelo', lat: -20.062784673784947, lng: -44.69006603302053, rural: true,
+    modalidades: [{ nome: 'Capoeira', alunos: 106 }] },
+  { name: 'Centro Comunitário de Brejo Alegre', lat: -20.0173460740268, lng: -44.66080436466414, rural: true,
+    modalidades: [{ nome: 'Capoeira', alunos: 25 }] }
+];
+
+const allAlunos = locations.flatMap(l => l.modalidades.map(m => m.alunos)).filter(a => a > 0);
+const maxA = Math.max(...allAlunos);
+
+function rScale(alunos) {
+  return 6 + Math.sqrt(alunos / maxA) * 34;
+}
+
+const map = L.map('map', { zoomControl: true }).setView([-20.065, -44.605], 12);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  maxZoom: 18
+}).addTo(map);
+
+locations.forEach(loc => {
+  const total = loc.modalidades.reduce((s, m) => s + m.alunos, 0);
+  const modsAtivas = loc.modalidades.filter(m => m.alunos > 0);
+
+  modsAtivas.forEach((mod, i) => {
+    const r = rScale(mod.alunos);
+    const offsetLat = i * 0.00015;
+    const offsetLng = i * 0.00015;
+
+    const circle = L.circleMarker([loc.lat + offsetLat, loc.lng + offsetLng], {
+      radius: r,
+      fillColor: COLORS[mod.nome] || '#888',
+      fillOpacity: 0.72,
+      color: loc.rural ? '#fff' : COLORS[mod.nome] || '#888',
+      weight: loc.rural ? 2.5 : 1.5,
+      opacity: 1,
+      dashArray: loc.rural ? '4,3' : null
+    }).addTo(map);
+
+    if (i === 0) {
+      const modsHtml = modsAtivas
+        .map(m => `<div class="mod-line"><span class="mod-dot" style="background:${COLORS[m.nome]}"></span>${m.nome}: <strong>${m.alunos}</strong></div>`)
+        .join('');
+      const ruralTag = loc.rural ? '<div class="pop-rural">📍 Zona Rural</div>' : '';
+      circle.bindPopup(`<b>${loc.name}</b>${ruralTag}${modsHtml}<div class="pop-total">Total: ${total} alunos</div>`);
+    }
+  });
+});
+
+// Legenda de modalidades
+const legendBox = document.getElementById('legend-box');
+Object.entries(COLORS).forEach(([nome, cor]) => {
+  const item = document.createElement('div');
+  item.className = 'leg-item';
+  item.innerHTML = `<span class="leg-dot" style="background:${cor}"></span>${nome}`;
+  legendBox.appendChild(item);
+});
+
+// Indicador zona rural
+const ruralItem = document.createElement('div');
+ruralItem.className = 'leg-item';
+ruralItem.innerHTML = `<span class="leg-dot" style="background:#BA7517;border:2px dashed #fff;"></span>Zona Rural (borda branca tracejada)`;
+legendBox.appendChild(ruralItem);
+</script>
+</body>
+</html>
